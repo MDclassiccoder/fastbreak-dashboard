@@ -142,9 +142,17 @@ export async function deleteEvent(id: string): Promise<ActionResponse> {
   return handleServerAction(async () => {
     const supabase = await createServerSupabaseClient()
 
-    const { error } = await supabase.from('events').delete().eq('id', id)
+    const { error, count } = await supabase
+      .from('events')
+      .delete({ count: 'exact' })
+      .eq('id', id)
 
     if (error) throw error
+    
+    // Check if any rows were actually deleted
+    if (count === 0) {
+      throw new Error('You do not have permission to delete this event')
+    }
 
     revalidatePath('/dashboard')
     return null
